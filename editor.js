@@ -1,17 +1,17 @@
-// V4E Professional Video Editor v2
-// Timeline scrubbing, clip editing (duration/move), effect configs, library with solids/text/fonts, bilingual
+// V4E Professional Video Editor v2 - Fully Custom UI
+// No native HTML menus. Custom controls throughout.
 
 class V4EEditor {
   constructor() {
     this.project = this.createNewProject();
     this.assets = new Map();
-    this.fonts = new Map(); // name -> url
+    this.fonts = new Map();
     this.selectedClip = null;
     this.currentTime = 0;
     this.playing = false;
     this.lang = 'en';
     this.translations = this.getTranslations();
-    this.zoom = 40; // px per second
+    this.zoom = 40;
     this.isDraggingPlayhead = false;
     this.dragClip = null;
     this.dragStartX = 0;
@@ -39,36 +39,29 @@ class V4EEditor {
 
   getTranslations() {
     return {
-      en: {
-        new: "New", open: "Open .v4e", save: "Save .v4e", import: "Import Media",
-        crazy: "Crazy Presets", library: "Library", timeline: "Timeline",
-        play: "Play", pause: "Pause", effects: "Effects"
-      },
-      es: {
-        new: "Nuevo", open: "Abrir .v4e", save: "Guardar .v4e", import: "Importar Media",
-        crazy: "Presets Locos", library: "Biblioteca", timeline: "Línea de Tiempo",
-        play: "Reproducir", pause: "Pausa", effects: "Efectos"
-      }
+      en: { new: "New", open: "Open .v4e", save: "Save .v4e", import: "Import Media", crazy: "Crazy Presets", library: "Library", timeline: "Timeline", play: "Play", pause: "Pause", effects: "Effects" },
+      es: { new: "Nuevo", open: "Abrir .v4e", save: "Guardar .v4e", import: "Importar Media", crazy: "Presets Locos", library: "Biblioteca", timeline: "Línea de Tiempo", play: "Reproducir", pause: "Pausa", effects: "Efectos" }
     };
   }
 
   t(key) { return this.translations[this.lang][key] || key; }
 
   initUI() {
-    document.getElementById('langSelect').value = this.lang;
     this.updateLabels();
-    this.addBuiltInGenerators();
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.lang = btn.dataset.lang;
+        this.updateLabels();
+      };
+    });
   }
 
   updateLabels() {
     document.querySelectorAll('[data-i18n]').forEach(el => {
       el.textContent = this.t(el.dataset.i18n);
     });
-  }
-
-  addBuiltInGenerators() {
-    const bin = document.getElementById('mediaBin');
-    // Already have buttons; media items will be added on import
   }
 
   setupEventListeners() {
@@ -79,10 +72,6 @@ class V4EEditor {
     document.getElementById('btnImport').onclick = () => document.getElementById('fileImport').click();
     document.getElementById('fileImport').onchange = (e) => this.importMedia(e.target.files);
     document.getElementById('btnPlay').onclick = () => this.togglePlay();
-    document.getElementById('langSelect').onchange = (e) => {
-      this.lang = e.target.value;
-      this.updateLabels();
-    };
     document.getElementById('btnCrazy').onclick = () => this.showCrazyPresets();
     document.getElementById('btnAddSolid').onclick = () => this.addGeneratorClip('solid');
     document.getElementById('btnAddText').onclick = () => this.addGeneratorClip('text');
@@ -93,15 +82,33 @@ class V4EEditor {
     document.getElementById('btnDelete').onclick = () => this.deleteSelected();
     document.getElementById('btnAddTrack').onclick = () => this.addTrack();
 
-    document.getElementById('zoomSlider').oninput = (e) => {
-      this.zoom = parseInt(e.target.value);
+    const zoomTrack = document.getElementById('zoomTrack');
+    zoomTrack.onclick = (e) => {
+      const rect = zoomTrack.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      this.zoom = 20 + pct * 130;
+      document.getElementById('zoomFill').style.width = (pct * 100) + '%';
+      document.getElementById('zoomThumb').style.left = (pct * 100) + '%';
       this.renderTimeline();
     };
 
-    document.getElementById('seekBar').oninput = (e) => {
-      this.currentTime = parseFloat(e.target.value);
+    const seekTrack = document.getElementById('seekTrack');
+    const updateSeek = (e) => {
+      const rect = seekTrack.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      this.currentTime = pct * this.project.duration;
       this.render();
       this.updatePlayhead();
+    };
+    seekTrack.onmousedown = (e) => {
+      updateSeek(e);
+      const move = (ev) => updateSeek(ev);
+      const up = () => {
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', up);
+      };
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
     };
 
     const timeline = document.getElementById('timeline');
@@ -109,8 +116,6 @@ class V4EEditor {
     timeline.addEventListener('mousemove', (e) => this.onTimelineMouseMove(e));
     timeline.addEventListener('mouseup', () => this.onTimelineMouseUp());
     timeline.addEventListener('mouseleave', () => this.onTimelineMouseUp());
-
-    // Ruler click to seek
     document.getElementById('ruler').addEventListener('click', (e) => this.seekFromEvent(e));
   }
 
@@ -155,6 +160,8 @@ class V4EEditor {
 
   addAssetToMediaBin(id) {
     const bin = document.getElementById('mediaBin');
+    const placeholder = bin.querySelector('.placeholder');
+    if (placeholder) placeholder.remove();
     const asset = this.assets.get(id);
     const div = document.createElement('div');
     div.className = 'media-item';
@@ -173,7 +180,7 @@ class V4EEditor {
     const track = this.project.tracks.find(t => t.type === 'overlay' || t.type === 'background') || this.project.tracks[0];
     const clip = {
       id: 'clip-' + Date.now(),
-      type: type, // 'solid', 'text', 'gradient'
+      type: type,
       start,
       duration: 5,
       inPoint: 0,
@@ -199,12 +206,11 @@ class V4EEditor {
     const x = e.clientX - rect.left + e.currentTarget.scrollLeft;
     const time = Math.max(0, x / this.zoom);
 
-    // Check if clicking on a clip
     for (const track of this.project.tracks) {
       for (const clip of track.clips) {
         const clipLeft = clip.start * this.zoom;
         const clipRight = (clip.start + clip.duration) * this.zoom;
-        if (x >= clipLeft && x <= clipRight && Math.abs(e.clientY - e.currentTarget.getBoundingClientRect().top - 30) < 50) {
+        if (x >= clipLeft && x <= clipRight && Math.abs(e.clientY - e.currentTarget.getBoundingClientRect().top - 40) < 60) {
           this.selectClip(clip);
           this.dragClip = clip;
           this.dragStartX = x;
@@ -214,7 +220,6 @@ class V4EEditor {
       }
     }
 
-    // Otherwise seek
     this.currentTime = time;
     this.render();
     this.updatePlayhead();
@@ -246,14 +251,23 @@ class V4EEditor {
     this.currentTime = Math.max(0, Math.min(this.project.duration, x / this.zoom));
     this.render();
     this.updatePlayhead();
-    document.getElementById('seekBar').value = this.currentTime;
   }
 
   updatePlayhead() {
     const playhead = document.getElementById('playhead');
-    playhead.style.left = (this.currentTime * this.zoom) + 'px';
+    if (playhead) playhead.style.left = (this.currentTime * this.zoom) + 'px';
     document.getElementById('timeDisplay').textContent = this.currentTime.toFixed(2) + 's';
-    document.getElementById('seekBar').max = this.project.duration;
+    const pct = this.project.duration > 0 ? (this.currentTime / this.project.duration) * 100 : 0;
+    const fill = document.getElementById('seekFill');
+    const thumb = document.getElementById('seekThumb');
+    if (fill) fill.style.width = pct + '%';
+    if (thumb) thumb.style.left = pct + '%';
+  }
+
+  togglePlay() {
+    this.playing = !this.playing;
+    if (this.playing) this.playLoop();
+    document.getElementById('btnPlay').textContent = this.playing ? '❚❚' : '▶';
   }
 
   selectClip(clip) {
@@ -264,7 +278,6 @@ class V4EEditor {
 
   renderTimeline() {
     const container = document.getElementById('timeline');
-    // Keep playhead
     const playhead = document.getElementById('playhead');
     container.innerHTML = '';
     container.appendChild(playhead);
@@ -289,7 +302,6 @@ class V4EEditor {
           e.stopPropagation();
           this.selectClip(clip);
         };
-        // Handles for resize (simplified)
         const leftH = document.createElement('div');
         leftH.className = 'clip-handle left';
         const rightH = document.createElement('div');
@@ -327,44 +339,44 @@ class V4EEditor {
   renderInspector() {
     const panel = document.getElementById('inspectorContent');
     if (!this.selectedClip) {
-      panel.innerHTML = '<p style="opacity:0.7">Select a clip to edit duration, position, effects and their configuration.</p>';
+      panel.innerHTML = '<div class="placeholder">Select a clip to customize it completely</div>';
       return;
     }
     const clip = this.selectedClip;
-    let html = `<h4>Clip Properties</h4>
+    let html = `<div class="prop-group"><h4>Clip Properties</h4>
       <label>Start (s)</label><input type="number" step="0.1" value="${clip.start.toFixed(2)}" id="propStart">
       <label>Duration (s)</label><input type="number" step="0.1" value="${clip.duration.toFixed(2)}" id="propDuration">
       <label>Opacity</label><input type="range" min="0" max="1" step="0.01" value="${clip.opacity || 1}" id="propOpacity">
-    `;
+    </div>`;
 
     if (clip.type === 'text') {
-      html += `<h4>Text</h4>
+      html += `<div class="prop-group"><h4>Text</h4>
         <label>Content</label><input type="text" value="${clip.params.content || ''}" id="propTextContent">
         <label>Size</label><input type="number" value="${clip.params.size || 48}" id="propTextSize">
         <label>Color</label><input type="color" value="${clip.params.color || '#ffffff'}" id="propTextColor">
         <label>Font</label><select id="propTextFont">${this.getFontOptions(clip.params.font)}</select>
         <label>X</label><input type="number" value="${clip.params.x || 100}" id="propTextX">
         <label>Y</label><input type="number" value="${clip.params.y || 200}" id="propTextY">
-      `;
+      </div>`;
     } else if (clip.type === 'solid') {
-      html += `<h4>Solid Color</h4>
+      html += `<div class="prop-group"><h4>Solid Color</h4>
         <label>Color</label><input type="color" value="${clip.params.color || '#ff2e63'}" id="propSolidColor">
-      `;
+      </div>`;
     } else if (clip.type === 'gradient') {
-      html += `<h4>Gradient</h4>
+      html += `<div class="prop-group"><h4>Gradient</h4>
         <label>Color 1</label><input type="color" value="${clip.params.color1 || '#00d4ff'}" id="propGrad1">
         <label>Color 2</label><input type="color" value="${clip.params.color2 || '#ff2e63'}" id="propGrad2">
-      `;
+      </div>`;
     }
 
-    html += `<h4>Effects <button id="btnAddEffect" style="float:right; font-size:0.75rem;">+ Add Effect</button></h4>`;
+    html += `<div class="prop-group"><h4>Effects <div class="tool-btn small" id="btnAddEffect" style="float:right; margin-top:-4px;">+ Add</div></h4>`;
     clip.effects.forEach((fx, i) => {
       html += this.renderEffectConfig(fx, i);
     });
+    html += '</div>';
 
     panel.innerHTML = html;
 
-    // Bind events
     const bind = (id, prop, isParam = false) => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -393,7 +405,8 @@ class V4EEditor {
       bind('propGrad2', 'color2', true);
     }
 
-    document.getElementById('btnAddEffect')?.addEventListener('click', () => this.showAddEffectMenu());
+    const addBtn = document.getElementById('btnAddEffect');
+    if (addBtn) addBtn.onclick = () => this.showAddEffectMenu();
   }
 
   getFontOptions(current) {
@@ -409,7 +422,7 @@ class V4EEditor {
 
   renderEffectConfig(fx, index) {
     let html = `<div class="effect-config">
-      <strong>${fx.type}</strong> <button onclick="editor.removeEffect(${index})" style="float:right">×</button>
+      <strong>${fx.type}</strong> <span onclick="editor.removeEffect(${index})" style="float:right; cursor:pointer; color:var(--accent2);">×</span>
       <label><input type="checkbox" ${fx.enabled?'checked':''} onchange="editor.toggleEffect(${index}, this.checked)"> Enabled</label>
     `;
     const params = fx.params || {};
@@ -538,12 +551,6 @@ class V4EEditor {
     this.renderTimeline();
   }
 
-  togglePlay() {
-    this.playing = !this.playing;
-    if (this.playing) this.playLoop();
-    document.getElementById('btnPlay').textContent = this.playing ? this.t('pause') : this.t('play');
-  }
-
   playLoop() {
     if (!this.playing) return;
     this.currentTime += 1 / 30;
@@ -561,7 +568,6 @@ class V4EEditor {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Draw from bottom tracks up
     for (const track of [...this.project.tracks].reverse()) {
       for (const clip of track.clips) {
         if (this.currentTime >= clip.start && this.currentTime < clip.start + clip.duration) {
@@ -575,7 +581,6 @@ class V4EEditor {
     ctx.save();
     ctx.globalAlpha = clip.opacity || 1;
 
-    // Apply filters from effects
     let filter = '';
     for (const fx of clip.effects) {
       if (!fx.enabled) continue;
@@ -618,7 +623,6 @@ class V4EEditor {
       }
     }
 
-    // Procedural glitch overlay
     for (const fx of clip.effects) {
       if (fx.type === 'glitch' && fx.enabled && Math.random() < (fx.params.intensity || 0.3)) {
         ctx.fillStyle = `rgba(${Math.random()*255|0},${Math.random()*255|0},${Math.random()*255|0},0.35)`;
