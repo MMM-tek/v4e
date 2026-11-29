@@ -1,0 +1,12 @@
+{
+  "name": "v4e-editor",
+  "version": "1.0.0",
+  "description": "Professional browser-based video editor with .v4e format",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "keywords": ["video", "editor", "v4e", "effects", "timeline"],
+  "author": "MMM-tek",
+  "license": "MIT"
+}

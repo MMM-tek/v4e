@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>V4E - Professional Video Editor</title>
+  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <header>
+    <h1>V4E Editor</h1>
+    <button id="btnNew" data-i18n="new">New</button>
+    <button id="btnOpen" data-i18n="open">Open .v4e</button>
+    <input type="file" id="fileOpen" accept=".v4e" style="display:none">
+    <button id="btnSave" data-i18n="save" class="primary">Save .v4e</button>
+    <button id="btnImport" data-i18n="import">Import Media</button>
+    <input type="file" id="fileImport" accept="video/*,audio/*,image/*" multiple style="display:none">
+    <button id="btnCrazy" data-i18n="crazy" class="danger">Crazy Presets</button>
+    <button id="btnExport" data-i18n="export">Export MP4</button>
+    <div class="lang-switch">
+      <select id="langSelect">
+        <option value="en">English</option>
+        <option value="es">Español</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="sidebar">
+      <h3 style="padding:0.5rem" data-i18n="project">Project</h3>
+      <div id="mediaBin" style="padding:0.5rem; min-height:150px; border-bottom:1px solid var(--border);">
+        <!-- Media items appear here -->
+        <p style="font-size:0.8rem; opacity:0.6">Drop media or click Import</p>
+      </div>
+      <div id="effectsPanel" class="effects-panel">
+        <h3 data-i18n="effects">Effects</h3>
+        <p style="font-size:0.8rem">Select a clip to edit effects</p>
+      </div>
+    </div>
+
+    <div class="preview-area">
+      <div style="padding:0.3rem; display:flex; gap:0.5rem; background:#111;">
+        <button id="btnPlay" data-i18n="play">Play</button>
+        <span id="timeDisplay">0.00s</span>
+        <span style="margin-left:auto; font-size:0.8rem; opacity:0.7">Canvas Preview (WebCodecs ready)</span>
+      </div>
+      <canvas id="previewCanvas" width="1280" height="720"></canvas>
+    </div>
+  </div>
+
+  <div class="timeline-area">
+    <div class="timeline-header">
+      <strong data-i18n="timeline">Timeline</strong>
+      <button id="btnAddTrack" data-i18n="addTrack">Add Track</button>
+      <button id="btnSplit" data-i18n="split">Split</button>
+      <button id="btnDelete" data-i18n="delete">Delete</button>
+      <span style="margin-left:auto; font-size:0.8rem">Zoom: <input type="range" id="zoom" min="10" max="200" value="50" style="width:100px"></span>
+    </div>
+    <div id="timeline"></div>
+  </div>
+
+  <div class="status" id="status">Ready — Create new or open a .v4e project. Make something crazy!</div>
+
+  <script src="editor.js"></script>
+</body>
+</html>
