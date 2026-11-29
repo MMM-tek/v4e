@@ -36,7 +36,7 @@
         <input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2" style="display:none">
       </div>
       <div class="panel-scroll" id="mediaBin">
-        <div class="placeholder">Import media or add generators. Drag to timeline.</div>
+        <div class="placeholder">Import media or add generators.</div>
       </div>
     </aside>
 
@@ -49,7 +49,7 @@
           <div class="seek-thumb" id="seekThumb"></div>
         </div>
       </div>
-      <div class="canvas-wrap">
+      <div class="canvas-wrap" id="canvasWrap">
         <canvas id="previewCanvas" width="1280" height="720"></canvas>
       </div>
     </section>
@@ -57,14 +57,13 @@
     <aside class="panel right-panel">
       <div class="panel-header" data-i18n="inspector">Inspector</div>
       <div class="panel-scroll" id="inspectorContent">
-        <div class="placeholder">Select a clip to edit properties and effects.</div>
+        <div class="placeholder">Select a clip to edit.</div>
       </div>
     </aside>
   </div>
 
   <div class="timeline-section">
     <div class="timeline-toolbar">
-      <div class="tool-btn small" id="btnAddTrack">+ Track</div>
       <div class="tool-btn small" id="btnSplit">Split</div>
       <div class="tool-btn small danger" id="btnDelete">Delete Clip</div>
       <div class="zoom-control">
@@ -81,7 +80,7 @@
     </div>
   </div>
 
-  <div class="status-bar" id="status">V4E — Free online video editor. Add a background first, then stickers on top.</div>
+  <div class="status-bar" id="status">V4E — Background ends the video. Stickers auto-move to free tracks.</div>
 
   <script src="editor.js"></script>
 </body>
