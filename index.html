@@ -10,14 +10,14 @@
   <header class="topbar">
     <div class="logo">V4E</div>
     <div class="toolbar">
-      <div class="tool-btn" id="btnNew" title="New Project">＋ New</div>
-      <div class="tool-btn" id="btnOpen" title="Open .v4e">📂 Open</div>
+      <div class="tool-btn" id="btnNew" title="New Project">+ New</div>
+      <div class="tool-btn" id="btnOpen" title="Open .v4e">Open</div>
       <input type="file" id="fileOpen" accept=".v4e" style="display:none">
-      <div class="tool-btn primary" id="btnSave" title="Save .v4e">💾 Save</div>
-      <div class="tool-btn" id="btnImport" title="Import Media">📁 Import</div>
+      <div class="tool-btn primary" id="btnSave" title="Save .v4e">Save</div>
+      <div class="tool-btn" id="btnImport" title="Import Media">Import</div>
       <input type="file" id="fileImport" accept="video/*,audio/*,image/*,.ttf,.otf,.woff,.woff2" multiple style="display:none">
-      <div class="tool-btn accent" id="btnCrazy" title="Crazy Presets">✨ Presets</div>
-      <div class="tool-btn" id="btnExport" title="Export">⬆ Export</div>
+      <div class="tool-btn accent" id="btnCrazy" title="Crazy Presets">Presets</div>
+      <div class="tool-btn" id="btnExport" title="Export">Export</div>
     </div>
     <div class="lang-toggle">
       <div class="lang-btn active" data-lang="en">EN</div>
@@ -26,25 +26,23 @@
   </header>
 
   <div class="main">
-    <!-- Left Library -->
     <aside class="panel left-panel">
       <div class="panel-header" data-i18n="library">Library</div>
       <div class="generators">
-        <div class="gen-btn" id="btnAddSolid" data-i18n="solid">⬛ Solid Color</div>
-        <div class="gen-btn" id="btnAddText" data-i18n="text">T Text</div>
-        <div class="gen-btn" id="btnAddGradient" data-i18n="gradient">🌈 Gradient</div>
-        <div class="gen-btn" id="btnImportFont" data-i18n="font">🔤 Import Font</div>
+        <div class="gen-btn" id="btnAddSolid" data-i18n="solid">Solid Color</div>
+        <div class="gen-btn" id="btnAddText" data-i18n="text">Text</div>
+        <div class="gen-btn" id="btnAddGradient" data-i18n="gradient">Gradient</div>
+        <div class="gen-btn" id="btnImportFont" data-i18n="font">Import Font</div>
         <input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2" style="display:none">
       </div>
       <div class="panel-scroll" id="mediaBin">
-        <div class="placeholder">Drag media or generators here</div>
+        <div class="placeholder">Import media or add generators. Drag to timeline.</div>
       </div>
     </aside>
 
-    <!-- Center Preview -->
     <section class="preview-section">
       <div class="preview-controls">
-        <div class="play-btn" id="btnPlay">▶</div>
+        <div class="play-btn" id="btnPlay">Play</div>
         <div class="time-display" id="timeDisplay">0.00s</div>
         <div class="seek-track" id="seekTrack">
           <div class="seek-fill" id="seekFill"></div>
@@ -56,20 +54,20 @@
       </div>
     </section>
 
-    <!-- Right Inspector -->
     <aside class="panel right-panel">
       <div class="panel-header" data-i18n="inspector">Inspector</div>
       <div class="panel-scroll" id="inspectorContent">
-        <div class="placeholder">Select a clip to customize it completely</div>
+        <div class="placeholder">Select a clip to edit properties and effects.</div>
       </div>
     </aside>
   </div>
 
   <div class="timeline-section">
     <div class="timeline-toolbar">
-      <div class="tool-btn small" id="btnAddTrack">＋ Track</div>
-      <div class="tool-btn small" id="btnSplit">✂ Split</div>
-      <div class="tool-btn small danger" id="btnDelete">🗑 Delete</div>
+      <div class="tool-btn small" id="btnAddTrack">+ Track</div>
+      <div class="tool-btn small" id="btnDeleteTrack">- Track</div>
+      <div class="tool-btn small" id="btnSplit">Split</div>
+      <div class="tool-btn small danger" id="btnDelete">Delete Clip</div>
       <div class="zoom-control">
         <span>Zoom</span>
         <div class="zoom-track" id="zoomTrack">
@@ -84,7 +82,7 @@
     </div>
   </div>
 
-  <div class="status-bar" id="status">V4E — Free online video editor for everyone. Create freely.</div>
+  <div class="status-bar" id="status">V4E — Free online video editor. Add a background first, then stickers on top.</div>
 
   <script src="editor.js"></script>
 </body>
