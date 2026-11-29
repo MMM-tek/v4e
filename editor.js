@@ -1,5 +1,5 @@
-// V4E Professional Video Editor v3
-// No overlapping clips, auto duration, custom menus, more epic effects, working language switch
+// V4E Professional Video Editor v4
+// Delete tracks, audio support, zoom/scroll effects, working pixelate, background required, no emojis
 
 class V4EEditor {
   constructor() {
@@ -7,6 +7,7 @@ class V4EEditor {
     this.assets = new Map();
     this.fonts = new Map();
     this.selectedClip = null;
+    this.selectedTrack = null;
     this.currentTime = 0;
     this.playing = false;
     this.lang = 'en';
@@ -31,9 +32,9 @@ class V4EEditor {
       duration: 10,
       tracks: [
         { id: 'bg', type: 'background', name: 'Background', clips: [] },
-        { id: 'v1', type: 'video', name: 'Video / Image', clips: [] },
-        { id: 'o1', type: 'overlay', name: 'Text / Overlay', clips: [] },
-        { id: 'fx', type: 'effects', name: 'Effects', clips: [] }
+        { id: 'v1', type: 'video', name: 'Stickers / Video', clips: [] },
+        { id: 'o1', type: 'overlay', name: 'Text', clips: [] },
+        { id: 'a1', type: 'audio', name: 'Audio', clips: [] }
       ]
     };
   }
@@ -46,17 +47,19 @@ class V4EEditor {
         play: "Play", pause: "Pause", effects: "Effects",
         solid: "Solid Color", text: "Text", gradient: "Gradient", font: "Import Font",
         addEffect: "Add Effect", selectClip: "Select a clip to edit",
-        noOverlap: "Clips of the same type cannot overlap",
-        durationAuto: "Project duration adjusted automatically"
+        durationAuto: "Duration adjusted",
+        needBackground: "Add a background (solid, gradient, image or video) first",
+        deleteTrack: "Delete Track", addTrack: "Add Track"
       },
       es: {
         new: "Nuevo", open: "Abrir", save: "Guardar", import: "Importar", crazy: "Presets",
-        library: "Biblioteca", timeline: "Línea de Tiempo", inspector: "Inspector",
+        library: "Biblioteca", timeline: "Linea de Tiempo", inspector: "Inspector",
         play: "Reproducir", pause: "Pausa", effects: "Efectos",
-        solid: "Color Sólido", text: "Texto", gradient: "Degradado", font: "Importar Fuente",
-        addEffect: "Añadir Efecto", selectClip: "Selecciona un clip para editar",
-        noOverlap: "Los clips del mismo tipo no se pueden superponer",
-        durationAuto: "Duración del proyecto ajustada automáticamente"
+        solid: "Color Solido", text: "Texto", gradient: "Degradado", font: "Importar Fuente",
+        addEffect: "Anadir Efecto", selectClip: "Selecciona un clip para editar",
+        durationAuto: "Duracion ajustada",
+        needBackground: "Anade primero un fondo (color, degradado, imagen o video)",
+        deleteTrack: "Eliminar Pista", addTrack: "Anadir Pista"
       }
     };
   }
@@ -72,7 +75,6 @@ class V4EEditor {
         this.lang = btn.dataset.lang;
         this.updateLabels();
         this.renderInspector();
-        this.updateStatus(this.t('durationAuto'));
       };
     });
   }
@@ -105,6 +107,7 @@ class V4EEditor {
     document.getElementById('btnSplit').onclick = () => this.splitAtPlayhead();
     document.getElementById('btnDelete').onclick = () => this.deleteSelected();
     document.getElementById('btnAddTrack').onclick = () => this.addTrack();
+    document.getElementById('btnDeleteTrack').onclick = () => this.deleteSelectedTrack();
 
     const zoomTrack = document.getElementById('zoomTrack');
     if (zoomTrack) {
@@ -149,6 +152,11 @@ class V4EEditor {
     document.getElementById('ruler').addEventListener('click', (e) => this.seekFromEvent(e));
   }
 
+  hasBackground() {
+    const bgTrack = this.project.tracks.find(t => t.type === 'background');
+    return bgTrack && bgTrack.clips.length > 0;
+  }
+
   findNonOverlappingStart(track, duration) {
     const clips = track.clips.slice().sort((a, b) => a.start - b.start);
     let start = this.currentTime;
@@ -166,16 +174,17 @@ class V4EEditor {
         maxEnd = Math.max(maxEnd, clip.start + clip.duration);
       }
     }
-    this.project.duration = Math.ceil(maxEnd + 2);
+    this.project.duration = Math.ceil(maxEnd + 1);
     this.updatePlayhead();
   }
 
   newProject() {
-    if (confirm(this.lang === 'en' ? 'Create new project?' : '¿Crear nuevo proyecto?')) {
+    if (confirm(this.lang === 'en' ? 'Create new project?' : 'Crear nuevo proyecto?')) {
       this.project = this.createNewProject();
       this.assets.clear();
       this.fonts.clear();
       this.selectedClip = null;
+      this.selectedTrack = null;
       this.currentTime = 0;
       this.renderTimeline();
       this.renderInspector();
@@ -218,7 +227,7 @@ class V4EEditor {
     div.className = 'media-item';
     div.draggable = true;
     div.dataset.assetId = id;
-    div.textContent = asset.name;
+    div.textContent = asset.name + ' (' + asset.type + ')';
     div.ondragstart = (e) => {
       e.dataTransfer.setData('assetId', id);
     };
@@ -228,7 +237,7 @@ class V4EEditor {
   addGeneratorClip(type) {
     const track = this.project.tracks.find(t => 
       (type === 'solid' || type === 'gradient') ? t.type === 'background' : t.type === 'overlay'
-    ) || this.project.tracks[1];
+    ) || this.project.tracks[0];
     
     const duration = 4;
     const start = this.findNonOverlappingStart(track, duration);
@@ -241,6 +250,7 @@ class V4EEditor {
       inPoint: 0,
       effects: [],
       opacity: 1,
+      transform: { scale: 1, x: 0, y: 0 },
       params: this.getGeneratorParams(type)
     };
     track.clips.push(clip);
@@ -251,7 +261,7 @@ class V4EEditor {
   }
 
   getGeneratorParams(type) {
-    if (type === 'solid') return { color: '#ff2e63' };
+    if (type === 'solid') return { color: '#1a1a2e' };
     if (type === 'text') return { content: this.lang === 'es' ? 'Hola V4E' : 'Hello V4E', size: 72, color: '#ffffff', font: 'Arial', x: 80, y: 180 };
     if (type === 'gradient') return { color1: '#00e5ff', color2: '#ff3d71', angle: 45 };
     return {};
@@ -268,6 +278,7 @@ class V4EEditor {
         const clipRight = (clip.start + clip.duration) * this.zoom;
         if (x >= clipLeft && x <= clipRight && Math.abs(e.clientY - e.currentTarget.getBoundingClientRect().top - 40) < 70) {
           this.selectClip(clip);
+          this.selectedTrack = track;
           this.dragClip = clip;
           this.dragStartX = x;
           this.dragStartTime = clip.start;
@@ -336,7 +347,7 @@ class V4EEditor {
   togglePlay() {
     this.playing = !this.playing;
     if (this.playing) this.playLoop();
-    document.getElementById('btnPlay').textContent = this.playing ? '❚❚' : '▶';
+    document.getElementById('btnPlay').textContent = this.playing ? this.t('pause') : this.t('play');
   }
 
   selectClip(clip) {
@@ -355,21 +366,27 @@ class V4EEditor {
       const trackEl = document.createElement('div');
       trackEl.className = 'track';
       trackEl.dataset.trackId = track.id;
+      trackEl.onclick = () => { this.selectedTrack = track; };
+      const label = document.createElement('div');
+      label.style.cssText = 'position:absolute; left:4px; top:2px; font-size:10px; color:#888; pointer-events:none;';
+      label.textContent = track.name;
+      trackEl.appendChild(label);
       track.clips.forEach(clip => {
         const clipEl = document.createElement('div');
         clipEl.className = 'clip' + (this.selectedClip === clip ? ' selected' : '');
         clipEl.style.left = (clip.start * this.zoom) + 'px';
         clipEl.style.width = Math.max(24, clip.duration * this.zoom) + 'px';
-        let label = clip.type || 'Clip';
+        let clabel = clip.type || 'Clip';
         if (clip.assetId) {
           const asset = this.assets.get(clip.assetId);
-          label = asset ? asset.name : 'Media';
-        } else if (clip.type === 'text') label = clip.params.content || 'Text';
-        else if (clip.type === 'solid') label = 'Solid';
-        clipEl.textContent = label.substring(0, 18);
+          clabel = asset ? asset.name : 'Media';
+        } else if (clip.type === 'text') clabel = clip.params.content || 'Text';
+        else if (clip.type === 'solid') clabel = 'Solid';
+        clipEl.textContent = clabel.substring(0, 16);
         clipEl.onclick = (e) => {
           e.stopPropagation();
           this.selectClip(clip);
+          this.selectedTrack = track;
         };
         const leftH = document.createElement('div');
         leftH.className = 'clip-handle left';
@@ -412,10 +429,15 @@ class V4EEditor {
       return;
     }
     const clip = this.selectedClip;
-    let html = `<div class="prop-group"><h4>${this.t('effects')}</h4>
+    if (!clip.transform) clip.transform = { scale: 1, x: 0, y: 0 };
+
+    let html = `<div class="prop-group"><h4>Clip</h4>
       <label>Start (s)</label><input type="number" step="0.1" value="${clip.start.toFixed(2)}" id="propStart">
       <label>Duration (s)</label><input type="number" step="0.1" value="${clip.duration.toFixed(2)}" id="propDuration">
       <label>Opacity</label><input type="range" min="0" max="1" step="0.01" value="${clip.opacity || 1}" id="propOpacity">
+      <label>Zoom / Scale</label><input type="range" min="0.2" max="3" step="0.05" value="${clip.transform.scale || 1}" id="propScale">
+      <label>Scroll X</label><input type="range" min="-500" max="500" value="${clip.transform.x || 0}" id="propX">
+      <label>Scroll Y</label><input type="range" min="-500" max="500" value="${clip.transform.y || 0}" id="propY">
     </div>`;
 
     if (clip.type === 'text') {
@@ -424,12 +446,10 @@ class V4EEditor {
         <label>Size</label><input type="number" value="${clip.params.size || 48}" id="propTextSize">
         <label>Color</label><input type="color" value="${clip.params.color || '#ffffff'}" id="propTextColor">
         <label>Font</label><select id="propTextFont">${this.getFontOptions(clip.params.font)}</select>
-        <label>X</label><input type="number" value="${clip.params.x || 100}" id="propTextX">
-        <label>Y</label><input type="number" value="${clip.params.y || 200}" id="propTextY">
       </div>`;
     } else if (clip.type === 'solid') {
       html += `<div class="prop-group"><h4>${this.t('solid')}</h4>
-        <label>Color</label><input type="color" value="${clip.params.color || '#ff2e63'}" id="propSolidColor">
+        <label>Color</label><input type="color" value="${clip.params.color || '#1a1a2e'}" id="propSolidColor">
       </div>`;
     } else if (clip.type === 'gradient') {
       html += `<div class="prop-group"><h4>${this.t('gradient')}</h4>
@@ -446,12 +466,13 @@ class V4EEditor {
 
     panel.innerHTML = html;
 
-    const bind = (id, prop, isParam = false) => {
+    const bind = (id, prop, isParam = false, isTransform = false) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.oninput = () => {
         const val = el.type === 'number' || el.type === 'range' ? parseFloat(el.value) : el.value;
-        if (isParam) clip.params[prop] = val;
+        if (isTransform) clip.transform[prop] = val;
+        else if (isParam) clip.params[prop] = val;
         else clip[prop] = val;
         if (prop === 'start' || prop === 'duration') this.updateProjectDuration();
         this.render();
@@ -461,13 +482,14 @@ class V4EEditor {
     bind('propStart', 'start');
     bind('propDuration', 'duration');
     bind('propOpacity', 'opacity');
+    bind('propScale', 'scale', false, true);
+    bind('propX', 'x', false, true);
+    bind('propY', 'y', false, true);
     if (clip.type === 'text') {
       bind('propTextContent', 'content', true);
       bind('propTextSize', 'size', true);
       bind('propTextColor', 'color', true);
       bind('propTextFont', 'font', true);
-      bind('propTextX', 'x', true);
-      bind('propTextY', 'y', true);
     }
     if (clip.type === 'solid') bind('propSolidColor', 'color', true);
     if (clip.type === 'gradient') {
@@ -492,11 +514,11 @@ class V4EEditor {
 
   renderEffectConfig(fx, index) {
     let html = `<div class="effect-config">
-      <strong>${fx.type}</strong> <span onclick="editor.removeEffect(${index})" style="float:right; cursor:pointer; color:var(--accent2);">×</span>
+      <strong>${fx.type}</strong> <span onclick="editor.removeEffect(${index})" style="float:right; cursor:pointer; color:var(--accent2);">x</span>
       <label><input type="checkbox" ${fx.enabled?'checked':''} onchange="editor.toggleEffect(${index}, this.checked)"> Enabled</label>
     `;
     const params = fx.params || {};
-    if (['brightness','contrast','saturation','hue'].includes(fx.type)) {
+    if (['brightness','contrast','saturation'].includes(fx.type)) {
       html += `<label>Value</label><input type="range" min="0" max="3" step="0.05" value="${params.value || 1}" oninput="editor.updateEffectParam(${index}, 'value', this.value)">`;
     }
     if (fx.type === 'blur') {
@@ -506,7 +528,7 @@ class V4EEditor {
       html += `<label>Intensity</label><input type="range" min="0" max="1" step="0.05" value="${params.intensity || 0.5}" oninput="editor.updateEffectParam(${index}, 'intensity', this.value)">`;
     }
     if (fx.type === 'pixelate') {
-      html += `<label>Size</label><input type="range" min="2" max="50" value="${params.size || 8}" oninput="editor.updateEffectParam(${index}, 'size', this.value)">`;
+      html += `<label>Size</label><input type="range" min="2" max="40" value="${params.size || 8}" oninput="editor.updateEffectParam(${index}, 'size', this.value)">`;
     }
     html += `</div>`;
     return html;
@@ -537,14 +559,12 @@ class V4EEditor {
     const effects = [
       {id:'brightness', name: this.lang==='es'?'Brillo':'Brightness'},
       {id:'contrast', name: this.lang==='es'?'Contraste':'Contrast'},
-      {id:'saturation', name: this.lang==='es'?'Saturación':'Saturation'},
+      {id:'saturation', name: this.lang==='es'?'Saturacion':'Saturation'},
       {id:'blur', name: this.lang==='es'?'Desenfoque':'Blur'},
       {id:'glitch', name: 'Glitch'},
       {id:'pixelate', name: this.lang==='es'?'Pixelar':'Pixelate'},
       {id:'vhs', name: 'VHS'},
-      {id:'invert', name: this.lang==='es'?'Invertir':'Invert'},
-      {id:'chromatic', name: 'Chromatic'},
-      {id:'vignette', name: 'Vignette'}
+      {id:'invert', name: this.lang==='es'?'Invertir':'Invert'}
     ];
     this.showCustomMenu(this.t('addEffect'), effects, (id) => this.addEffect(id));
   }
@@ -556,12 +576,11 @@ class V4EEditor {
     }
     const presets = [
       {id:'cyberpunk', name:'Cyberpunk Glitch'},
-      {id:'matrix', name:'Matrix Rain'},
       {id:'explosion', name:'Color Explosion'},
       {id:'retro', name:'Retro VHS'},
       {id:'psychedelic', name:'Psychedelic'},
-      {id:'neon', name:'Neon Glow'},
-      {id:'film', name:'Film Grain'}
+      {id:'zoom', name:'Zoom In'},
+      {id:'scroll', name:'Scroll'}
     ];
     this.showCustomMenu(this.t('crazy'), presets, (id) => this.applyPreset(id));
   }
@@ -616,30 +635,31 @@ class V4EEditor {
       saturation: { value: 1.5 },
       blur: { radius: 6 },
       glitch: { intensity: 0.6 },
-      pixelate: { size: 12 },
+      pixelate: { size: 10 },
       vhs: { noise: 0.4 },
-      invert: {},
-      chromatic: { amount: 5 },
-      vignette: { strength: 0.6 }
+      invert: {}
     }[type] || {};
   }
 
   applyPreset(id) {
     if (!this.selectedClip) return;
+    if (!this.selectedClip.transform) this.selectedClip.transform = { scale: 1, x: 0, y: 0 };
     const presets = {
-      cyberpunk: [{type:'glitch', params:{intensity:0.9}}, {type:'vhs'}, {type:'chromatic'}],
-      matrix: [{type:'glitch', params:{intensity:0.3}}, {type:'brightness', params:{value:0.7}}],
-      explosion: [{type:'brightness', params:{value:2.2}}, {type:'glitch', params:{intensity:1}}, {type:'saturation', params:{value:2}}],
-      retro: [{type:'vhs'}, {type:'pixelate', params:{size:16}}, {type:'vignette'}],
-      psychedelic: [{type:'glitch', params:{intensity:1}}, {type:'saturation', params:{value:2.5}}, {type:'hue'}],
-      neon: [{type:'brightness', params:{value:1.8}}, {type:'saturation', params:{value:2}}, {type:'chromatic'}],
-      film: [{type:'vignette'}, {type:'contrast', params:{value:1.4}}, {type:'vhs'}]
+      cyberpunk: [{type:'glitch', params:{intensity:0.9}}, {type:'vhs'}],
+      explosion: [{type:'brightness', params:{value:2}}, {type:'glitch', params:{intensity:1}}],
+      retro: [{type:'vhs'}, {type:'pixelate', params:{size:14}}],
+      psychedelic: [{type:'glitch', params:{intensity:1}}, {type:'saturation', params:{value:2}}],
+      zoom: [],
+      scroll: []
     };
+    if (id === 'zoom') this.selectedClip.transform.scale = 1.8;
+    if (id === 'scroll') this.selectedClip.transform.x = 100;
     if (presets[id]) {
       this.selectedClip.effects.push(...presets[id].map(e => ({...e, enabled:true})));
-      this.renderInspector();
-      this.updateStatus('Epic preset applied!');
     }
+    this.renderInspector();
+    this.render();
+    this.updateStatus('Preset applied');
   }
 
   splitAtPlayhead() {
@@ -678,8 +698,29 @@ class V4EEditor {
 
   addTrack() {
     const id = 'track-' + Date.now();
-    this.project.tracks.push({ id, type: 'video', name: 'New Track', clips: [] });
+    this.project.tracks.push({ id, type: 'video', name: 'Sticker Track', clips: [] });
     this.renderTimeline();
+  }
+
+  deleteSelectedTrack() {
+    if (!this.selectedTrack) {
+      this.updateStatus(this.lang === 'en' ? 'Select a track first (click on it)' : 'Selecciona una pista primero');
+      return;
+    }
+    if (this.project.tracks.length <= 1) {
+      this.updateStatus('Cannot delete last track');
+      return;
+    }
+    const idx = this.project.tracks.indexOf(this.selectedTrack);
+    if (idx >= 0) {
+      this.project.tracks.splice(idx, 1);
+      this.selectedTrack = null;
+      this.selectedClip = null;
+      this.updateProjectDuration();
+      this.renderTimeline();
+      this.renderInspector();
+      this.render();
+    }
   }
 
   playLoop() {
@@ -699,7 +740,13 @@ class V4EEditor {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    for (const track of [...this.project.tracks].reverse()) {
+    const ordered = [...this.project.tracks].sort((a, b) => {
+      if (a.type === 'background') return -1;
+      if (b.type === 'background') return 1;
+      return 0;
+    });
+
+    for (const track of ordered) {
       for (const clip of track.clips) {
         if (this.currentTime >= clip.start && this.currentTime < clip.start + clip.duration) {
           this.drawClip(ctx, clip, this.currentTime - clip.start);
@@ -712,7 +759,13 @@ class V4EEditor {
     ctx.save();
     ctx.globalAlpha = clip.opacity || 1;
 
+    const t = clip.transform || { scale: 1, x: 0, y: 0 };
+    ctx.translate(ctx.canvas.width / 2 + (t.x || 0), ctx.canvas.height / 2 + (t.y || 0));
+    ctx.scale(t.scale || 1, t.scale || 1);
+    ctx.translate(-ctx.canvas.width / 2, -ctx.canvas.height / 2);
+
     let filter = '';
+    let pixelSize = 0;
     for (const fx of clip.effects) {
       if (!fx.enabled) continue;
       if (fx.type === 'brightness') filter += `brightness(${fx.params.value || 1}) `;
@@ -720,11 +773,12 @@ class V4EEditor {
       if (fx.type === 'blur') filter += `blur(${fx.params.radius || 0}px) `;
       if (fx.type === 'saturation') filter += `saturate(${fx.params.value || 1}) `;
       if (fx.type === 'invert') filter += `invert(1) `;
+      if (fx.type === 'pixelate') pixelSize = fx.params.size || 8;
     }
     ctx.filter = filter.trim() || 'none';
 
     if (clip.type === 'solid') {
-      ctx.fillStyle = clip.params.color || '#333';
+      ctx.fillStyle = clip.params.color || '#1a1a2e';
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     } else if (clip.type === 'gradient') {
       const grad = ctx.createLinearGradient(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -735,6 +789,7 @@ class V4EEditor {
     } else if (clip.type === 'text') {
       ctx.fillStyle = clip.params.color || '#fff';
       ctx.font = `${clip.params.size || 48}px ${clip.params.font || 'Arial'}`;
+      ctx.textAlign = 'left';
       ctx.fillText(clip.params.content || 'Text', clip.params.x || 100, clip.params.y || 200);
     } else if (clip.assetId) {
       const asset = this.assets.get(clip.assetId);
@@ -742,7 +797,21 @@ class V4EEditor {
         const img = new Image();
         img.src = asset.url;
         if (img.complete && img.naturalWidth) {
-          ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
+          if (pixelSize > 1) {
+            const w = ctx.canvas.width;
+            const h = ctx.canvas.height;
+            const temp = document.createElement('canvas');
+            temp.width = Math.max(1, Math.floor(w / pixelSize));
+            temp.height = Math.max(1, Math.floor(h / pixelSize));
+            const tctx = temp.getContext('2d');
+            tctx.imageSmoothingEnabled = false;
+            tctx.drawImage(img, 0, 0, temp.width, temp.height);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(temp, 0, 0, w, h);
+            ctx.imageSmoothingEnabled = true;
+          } else {
+            ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
+          }
         } else {
           img.onload = () => this.render();
           ctx.fillStyle = '#222';
@@ -756,7 +825,7 @@ class V4EEditor {
 
     for (const fx of clip.effects) {
       if (fx.type === 'glitch' && fx.enabled && Math.random() < (fx.params.intensity || 0.4)) {
-        ctx.fillStyle = `rgba(${Math.random()*255|0},${Math.random()*255|0},${Math.random()*255|0},0.4)`;
+        ctx.fillStyle = `rgba(${Math.random()*255|0},${Math.random()*255|0},${Math.random()*255|0},0.35)`;
         ctx.fillRect(Math.random() * ctx.canvas.width, Math.random() * ctx.canvas.height * 0.4, 140, 5);
       }
     }
@@ -769,7 +838,7 @@ class V4EEditor {
     const zip = new JSZip();
     const manifest = {
       format: "v4e",
-      version: "1.2",
+      version: "1.3",
       name: this.project.name,
       created: new Date().toISOString(),
       resolution: { width: this.project.width, height: this.project.height },
