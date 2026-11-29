@@ -14,9 +14,9 @@
     <input type="file" id="fileOpen" accept=".v4e" style="display:none">
     <button id="btnSave" data-i18n="save" class="primary">Save .v4e</button>
     <button id="btnImport" data-i18n="import">Import Media</button>
-    <input type="file" id="fileImport" accept="video/*,audio/*,image/*" multiple style="display:none">
+    <input type="file" id="fileImport" accept="video/*,audio/*,image/*,.ttf,.otf,.woff,.woff2" multiple style="display:none">
     <button id="btnCrazy" data-i18n="crazy" class="danger">Crazy Presets</button>
-    <button id="btnExport" data-i18n="export">Export MP4</button>
+    <button id="btnExport" data-i18n="export">Export</button>
     <div class="lang-switch">
       <select id="langSelect">
         <option value="en">English</option>
@@ -26,40 +26,56 @@
   </header>
 
   <div class="main">
-    <div class="sidebar">
-      <h3 style="padding:0.5rem" data-i18n="project">Project</h3>
-      <div id="mediaBin" style="padding:0.5rem; min-height:150px; border-bottom:1px solid var(--border);">
-        <!-- Media items appear here -->
-        <p style="font-size:0.8rem; opacity:0.6">Drop media or click Import</p>
+    <!-- Left: Library -->
+    <div class="sidebar left">
+      <h3 style="padding:0.5rem" data-i18n="library">Library</h3>
+      <div class="generators" style="padding:0.5rem; border-bottom:1px solid var(--border);">
+        <button id="btnAddSolid" style="width:100%; margin-bottom:4px;">+ Solid Color / Fondo</button>
+        <button id="btnAddText" style="width:100%; margin-bottom:4px;">+ Text / Texto</button>
+        <button id="btnAddGradient" style="width:100%; margin-bottom:4px;">+ Gradient</button>
+        <button id="btnImportFont" style="width:100%;">Import Font / Fuente</button>
+        <input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2" style="display:none">
       </div>
-      <div id="effectsPanel" class="effects-panel">
-        <h3 data-i18n="effects">Effects</h3>
-        <p style="font-size:0.8rem">Select a clip to edit effects</p>
+      <div id="mediaBin" style="padding:0.5rem; flex:1; overflow-y:auto;">
+        <p style="font-size:0.8rem; opacity:0.6">Imported media & generators appear here. Drag to timeline.</p>
       </div>
     </div>
 
+    <!-- Center: Preview -->
     <div class="preview-area">
-      <div style="padding:0.3rem; display:flex; gap:0.5rem; background:#111;">
+      <div style="padding:0.3rem; display:flex; gap:0.5rem; background:#111; align-items:center;">
         <button id="btnPlay" data-i18n="play">Play</button>
         <span id="timeDisplay">0.00s</span>
-        <span style="margin-left:auto; font-size:0.8rem; opacity:0.7">Canvas Preview (WebCodecs ready)</span>
+        <input type="range" id="seekBar" min="0" max="30" value="0" step="0.01" style="flex:1; margin:0 8px;">
+        <span style="font-size:0.8rem; opacity:0.7">Preview</span>
       </div>
       <canvas id="previewCanvas" width="1280" height="720"></canvas>
+    </div>
+
+    <!-- Right: Inspector -->
+    <div class="sidebar right" id="inspector">
+      <h3 style="padding:0.5rem">Inspector</h3>
+      <div id="inspectorContent" style="padding:0.5rem; overflow-y:auto; flex:1;">
+        <p style="font-size:0.85rem; opacity:0.7">Select a clip on the timeline to edit its properties, duration, effects and configuration.</p>
+      </div>
     </div>
   </div>
 
   <div class="timeline-area">
     <div class="timeline-header">
       <strong data-i18n="timeline">Timeline</strong>
-      <button id="btnAddTrack" data-i18n="addTrack">Add Track</button>
-      <button id="btnSplit" data-i18n="split">Split</button>
-      <button id="btnDelete" data-i18n="delete">Delete</button>
-      <span style="margin-left:auto; font-size:0.8rem">Zoom: <input type="range" id="zoom" min="10" max="200" value="50" style="width:100px"></span>
+      <button id="btnAddTrack">+ Track</button>
+      <button id="btnSplit">Split at Playhead</button>
+      <button id="btnDelete">Delete Clip</button>
+      <span style="margin-left:auto;">Zoom: <input type="range" id="zoomSlider" min="20" max="150" value="40" style="width:120px; vertical-align:middle;"></span>
     </div>
-    <div id="timeline"></div>
+    <div id="ruler" style="height:20px; background:#111; position:relative; border-bottom:1px solid var(--border); overflow:hidden;"></div>
+    <div id="timeline" style="position:relative; flex:1; overflow:auto; background:var(--track);">
+      <div id="playhead" style="position:absolute; top:0; bottom:0; width:2px; background:var(--accent2); z-index:10; pointer-events:none;"></div>
+    </div>
   </div>
 
-  <div class="status" id="status">Ready — Create new or open a .v4e project. Make something crazy!</div>
+  <div class="status" id="status">Ready — Drag items from Library, scrub the timeline, edit clip properties and effects in the Inspector.</div>
 
   <script src="editor.js"></script>
 </body>
