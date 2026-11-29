@@ -7,48 +7,38 @@
 ## Features
 
 - **Custom .v4e Format**: Self-contained ZIP-based project files that include timeline, effects, and media assets.
-- **Professional Timeline**: Multi-track editing (video, audio, overlays), drag-and-drop clips, trim, split, move.
-- **Special Effects Engine**: 30+ effects including color grading, glitch, VHS, blur, pixelate, chromatic aberration, speed ramps, text, particles, and more. Stack them freely.
-- **Keyframe Animation**: Animate any effect parameter over time.
-- **Crazy Presets**: One-click wild effects like Cyberpunk Glitch, Retro VHS, Matrix Rain, Psychedelic Warp, Explosion Burst, etc.
+- **Professional Timeline**: Multi-track editing, drag clips to move, change duration in Inspector or by dragging, split at playhead, scrub the playhead or use the seek bar to move in time.
+- **Library Panel**: Easy place to grab content — import media, or add Solid Color backgrounds, Text, Gradients with one click.
+- **Inspector Panel**: Select any clip and fully configure it (start, duration, opacity) + every effect has its own configuration controls (sliders, color pickers, etc.) that update the preview live.
+- **Text & Fonts**: Add text clips, import custom fonts (.ttf/.otf), change size, color, position, font family.
+- **Special Effects Engine**: Brightness, contrast, saturation, blur, glitch, pixelate, VHS, invert and more. Each with full configuration. Stack freely.
+- **Crazy Presets**: One-click wild effects.
 - **Bilingual UI**: Switch between English and Spanish instantly.
-- **Real-time Preview**: Canvas-based preview with playback controls.
-- **Export**: Render to MP4 (using WebCodecs where available, fallback to MediaRecorder).
-- **Undo/Redo**, **Auto-save**, **Project templates**.
-- Completely client-side — no server required. Works offline after load.
+- **Real-time Preview**: Canvas-based preview with playback controls and seeking.
+- Completely client-side — no server required.
 
 ## Quick Start
 
-1. Open `index.html` in a modern browser (Chrome/Edge recommended for best WebCodecs support).
-2. Create a new project or open a `.v4e` file.
-3. Import media (video, audio, images).
-4. Drag to timeline, apply effects, go wild.
-5. Save as `.v4e` or export video.
+1. Open `index.html` in a modern browser (Chrome/Edge recommended).
+2. Create a new project.
+3. From the **Library** (left): add a Solid Color background, Text, or Import Media. Drag them to the timeline.
+4. Click a clip → use the **Inspector** (right) to change duration, start time, color, text, font, and configure effects.
+5. Scrub the timeline (click/drag the playhead or use the seek bar) to move the current time.
+6. Save as `.v4e`.
 
 ## .v4e Format Specification
 
 See [FORMAT.md](FORMAT.md) for full details.
 
-A `.v4e` file is a ZIP archive containing:
-
-- `manifest.json` — metadata and version
-- `project.json` — full timeline, tracks, clips, effects, keyframes
-- `assets/` — all media files referenced by ID
-- Optional `presets/` and `custom-effects/`
-
 ## Development
 
-Pure HTML/CSS/JS + JSZip + optional WebCodecs. No build step required.
+Pure HTML/CSS/JS + JSZip. No build step required.
 
 ```bash
 # Just open index.html
 # Or serve locally
 python -m http.server 8080
 ```
-
-## Contributing
-
-PRs welcome! Add more crazy effects, improve the renderer, etc.
 
 ## License
 
